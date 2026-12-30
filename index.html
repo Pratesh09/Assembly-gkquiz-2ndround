@@ -169,14 +169,14 @@
       color: #4ade80;
       font-size: 1.8rem;
       font-weight: 700;
-      padding: 20px 0;
+      padding: 6px 0 12px;
     }
 
     .status-wrong {
       color: #f87171;
       font-size: 1.8rem;
       font-weight: 700;
-      padding: 20px 0;
+      padding: 6px 0 12px;
     }
 
     .buttons {
@@ -243,6 +243,7 @@
       Q1: {
         question: "Which company developed the Android operating system?",
         localImg: "Q1.png",
+        answerImg: "Q1ans.png",
         sourceName: "Custom AI Grid",
         sourceUrl: null,
         options: [
@@ -255,6 +256,7 @@
       Q2: {
         question: "Who wrote the book Wings of Fire?",
         localImg: "Q2.png",
+        answerImg: "Q2ans.png",
         sourceName: "MyStore",
         sourceUrl: "https://www.mystore.in/s/62ea2c599d1398fa16dbae0a/g/8f263c10de2348519a5f8a84e812c092/wings-of-fire-sdl550409026-1-610be-420x420.jpeg",
         options: [
@@ -267,6 +269,7 @@
       Q3: {
         question: "Where were the ice sports of the Khelo India Winter Games 2026 conducted?",
         localImg: "Q3.png",
+        answerImg: "Q3ans.png",
         sourceName: "Custom AI Grid",
         sourceUrl: null,
         options: [
@@ -279,6 +282,7 @@
       Q4: {
         question: "What is the name of India's human spaceflight programme?",
         localImg: "Q4.png",
+        answerImg: "Q4ans.png",
         sourceName: "OpenAI Static RSC",
         sourceUrl: "https://images.openai.com/static-rsc-4/yJ_rNpKS2dFe-1bFmYeprzeLhvSWsKuY6E2Wi3nmlNum1IsaDerDTwDxIwDR0hsBh7-y0s3mg8DMLRupKvCIFz0obb9k1QM9KuXCjJdVO9Z7qvtVza2KyIGdvkSWyaXnFYthK8fctuQo-TfwQuAqqA7xo1nHcnntctDD_UZggc1b_w8tUo00GKdpInaFnUPk?purpose=fullsize",
         options: [
@@ -291,6 +295,7 @@
       Q5: {
         question: "Which Indian city hosted the first World Yogasana Championship in 2026?",
         localImg: "Q5.png",
+        answerImg: "Q5ans.png",
         sourceName: "Custom AI Grid",
         sourceUrl: null,
         options: [
@@ -303,6 +308,7 @@
       Q6: {
         question: "Which Indian woman chess player became the youngest-ever World Cup winner in 2025?",
         localImg: "Q6.png",
+        answerImg: "Q6ans.png",
         sourceName: "OpenAI Static RSC",
         sourceUrl: "https://images.openai.com/static-rsc-4/sA_0dPivaZpoRNc3ngbpZgH8OpiblcCVJp9eMs6Cq5ZCvAUPNxW5NybdXj28wHUNCY_GfRZAKJsqnBd45J-2V1k4tOQeHfNegXv_Xtd85MzD6qCYf3KJ0gr6XcjExHX3qMKhy4yidKPNFLp15iG35Kx5GlDUGJS7YeAEsx8bDYElNYlIbj4hbVBgwn0DS7LA?purpose=fullsize",
         options: [
@@ -402,6 +408,24 @@
       if (soundEnabled) sfx.click();
     });
 
+    function buildImageWrap(primarySrc, fallbackSrc, altText) {
+      const imgWrap = document.createElement("div");
+      imgWrap.className = "img-wrap";
+      const img = document.createElement("img");
+      img.alt = altText;
+      img.src = primarySrc;
+      img.onerror = () => {
+        if (img.dataset.triedFallback !== "1" && fallbackSrc) {
+          img.dataset.triedFallback = "1";
+          img.src = fallbackSrc;
+        } else {
+          imgWrap.innerHTML = `<span class="img-fallback">Image unavailable (${primarySrc})</span>`;
+        }
+      };
+      imgWrap.appendChild(img);
+      return imgWrap;
+    }
+
     function setScreen(screen) {
       currentScreen = screen;
       const isStart = screen === "Start";
@@ -433,21 +457,7 @@
         qText.textContent = q.question;
         cardEl.appendChild(qText);
 
-        const imgWrap = document.createElement("div");
-        imgWrap.className = "img-wrap";
-        const img = document.createElement("img");
-        img.alt = q.question;
-        img.src = q.localImg;
-        img.onerror = () => {
-          if (img.dataset.triedFallback !== "1" && q.sourceUrl) {
-            img.dataset.triedFallback = "1";
-            img.src = q.sourceUrl;
-          } else {
-            imgWrap.innerHTML = `<span class="img-fallback">Image unavailable (${q.localImg})</span>`;
-          }
-        };
-        imgWrap.appendChild(img);
-        cardEl.appendChild(imgWrap);
+        cardEl.appendChild(buildImageWrap(q.localImg, q.sourceUrl, q.question));
 
         if (q.sourceUrl) {
           const link = document.createElement("a");
@@ -480,7 +490,11 @@
 
       if (screen.startsWith("Correct")) {
         const qNum = parseInt(screen.replace("Correct", ""), 10);
+        const q = quizData[`Q${qNum}`];
         cardEl.innerHTML = `<div class="status-correct">Correct Answer!</div>`;
+        if (q && q.answerImg) {
+          cardEl.appendChild(buildImageWrap(q.answerImg, q.localImg, `${q.question} answer`));
+        }
         if (qNum >= TOTAL) {
           addButton("Finish", "btn-green", () => {
             sfx.finish();
@@ -498,7 +512,11 @@
 
       if (screen.startsWith("Wrong")) {
         const qNum = screen.replace("Wrong", "");
+        const q = quizData[`Q${qNum}`];
         cardEl.innerHTML = `<div class="status-wrong">Incorrect Try Again!</div>`;
+        if (q && q.answerImg) {
+          cardEl.appendChild(buildImageWrap(q.answerImg, q.localImg, `${q.question} answer`));
+        }
         addButton("Try Again", "btn-amber", () => {
           sfx.click();
           setScreen(`Q${qNum}`);
