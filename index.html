@@ -176,7 +176,7 @@
       color: #f87171;
       font-size: 1.8rem;
       font-weight: 700;
-      padding: 6px 0 12px;
+      padding: 20px 0;
     }
 
     .buttons {
@@ -325,6 +325,7 @@
     let score = 0;
     const answered = new Set();
     let soundEnabled = true;
+    let activeActions = {};
 
     const correctAudio = new Audio("duolingo-correct.mp3");
     const wrongAudio = new Audio("duolingo-wrong.mp3");
@@ -428,6 +429,7 @@
 
     function setScreen(screen) {
       currentScreen = screen;
+      activeActions = {};
       const isStart = screen === "Start";
       headerEl.textContent = isStart
         ? "GK Quiz (Start)"
@@ -470,8 +472,9 @@
         }
 
         const qNum = screen.replace("Q", "");
-        q.options.forEach((opt) => {
-          addButton(opt.label, "btn-indigo", () => {
+        const optionKeys = ["a", "b", "c", "d"];
+        q.options.forEach((opt, idx) => {
+          const handler = () => {
             if (opt.correct) {
               if (!answered.has(screen)) {
                 score++;
@@ -483,7 +486,11 @@
               sfx.wrong();
               setScreen(`Wrong${qNum}`);
             }
-          });
+          };
+          if (optionKeys[idx]) {
+            activeActions[optionKeys[idx]] = handler;
+          }
+          addButton(opt.label, "btn-indigo", handler);
         });
         return;
       }
@@ -496,31 +503,33 @@
           cardEl.appendChild(buildImageWrap(q.answerImg, q.localImg, `${q.question} answer`));
         }
         if (qNum >= TOTAL) {
-          addButton("Finish", "btn-green", () => {
+          const finishHandler = () => {
             sfx.finish();
             setScreen("End");
             startConfetti();
-          });
+          };
+          activeActions.ArrowRight = finishHandler;
+          addButton("Finish", "btn-green", finishHandler);
         } else {
-          addButton("Next Question", "btn-green", () => {
+          const nextHandler = () => {
             sfx.click();
             setScreen(`Q${qNum + 1}`);
-          });
+          };
+          activeActions.ArrowRight = nextHandler;
+          addButton("Next Question", "btn-green", nextHandler);
         }
         return;
       }
 
       if (screen.startsWith("Wrong")) {
         const qNum = screen.replace("Wrong", "");
-        const q = quizData[`Q${qNum}`];
         cardEl.innerHTML = `<div class="status-wrong">Incorrect Try Again!</div>`;
-        if (q && q.answerImg) {
-          cardEl.appendChild(buildImageWrap(q.answerImg, q.localImg, `${q.question} answer`));
-        }
-        addButton("Try Again", "btn-amber", () => {
+        const retryHandler = () => {
           sfx.click();
           setScreen(`Q${qNum}`);
-        });
+        };
+        activeActions.r = retryHandler;
+        addButton("Try Again", "btn-amber", retryHandler);
         return;
       }
 
@@ -536,6 +545,21 @@
       btn.addEventListener("click", onClick);
       buttonsEl.appendChild(btn);
     }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+
+      const key = event.key === "ArrowRight" ? "ArrowRight" : event.key.toLowerCase();
+      const action = activeActions[key];
+      if (action) {
+        event.preventDefault();
+        action();
+      }
+    });
 
     // Confetti on End screen
     const canvas = document.getElementById("confetti-canvas");
