@@ -473,6 +473,12 @@
 
       if (screen === "End") {
         cardEl.innerHTML = `<div class="title">Quiz Completed! Score: ${score} / ${TOTAL}</div>`;
+        addButton("Restart Quiz", "btn-blue", () => {
+          sfx.click();
+          score = 0;
+          answered.clear();
+          setScreen("Start");
+        });
       }
     }
 
